@@ -1,0 +1,400 @@
+
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: #090912;
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.game {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    background: #12121f;
+    border: 1px solid #292942;
+    border-radius: 25px;
+    padding: 30px 22px;
+    box-shadow: 0 0 50px #762cff18;
+}
+
+h1 {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+h1 span {
+    color: #a970ff;
+}
+
+.subtitle {
+    color: #85859c;
+    margin-bottom: 25px;
+}
+
+.modes {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    transition: 0.2s;
+}
+
+.mode {
+    flex: 1;
+    padding: 12px 5px;
+    background: #202034;
+    color: #aaaac0;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.mode.active {
+    background: #813cff;
+    color: white;
+}
+
+.score {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 25px;
+}
+
+.score-box {
+    background: #1c1c2d;
+    padding: 12px;
+    border-radius: 12px;
+    width: 30%;
+}
+
+.score-box p {
+    color: #9999ad;
+    font-size: 12px;
+}
+
+.score-box h2 {
+    margin-top: 5px;
+    font-size: 25px;
+}
+
+.x-color { color: #a970ff; }
+.o-color { color: #36d9ff; }
+
+.status {
+    color: #c1a5ff;
+    margin-bottom: 18px;
+    font-size: 16px;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.cell {
+    aspect-ratio: 1;
+    border-radius: 15px;
+    background: #202034;
+    border: 1px solid #34344e;
+    color: white;
+    font-size: 55px;
+    font-weight: bold;
+}
+
+.cell:hover:not(:disabled) {
+    background: #30304b;
+    transform: scale(1.03);
+}
+
+.cell.x {
+    color: #a970ff;
+}
+
+.cell.o {
+    color: #36d9ff;
+}
+
+.cell.win {
+    background: #5930a0;
+    border-color: #a970ff;
+}
+
+.reset {
+    width: 100%;
+    padding: 15px;
+    border-radius: 12px;
+    color: white;
+    background: linear-gradient(90deg, #7434ec, #a04dff);
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.reset:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px #813cff55;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <h1>TIC <span>TAC</span> TOE</h1>
+    <p class="subtitle">Проверь свою стратегию</p>
+
+    <div class="modes">
+        <button class="mode active" onclick="setMode('pvp', this)">
+            👥 2 игрока
+        </button>
+        <button class="mode" onclick="setMode('ai', this)">
+            🤖 Компьютер
+        </button>
+    </div>
+
+    <div class="score">
+        <div class="score-box">
+            <p>Игрок X</p>
+            <h2 class="x-color" id="scoreX">0</h2>
+        </div>
+
+        <div class="score-box">
+            <p>Ничья</p>
+            <h2 id="scoreDraw">0</h2>
+        </div>
+
+        <div class="score-box">
+            <p id="playerOLabel">Игрок O</p>
+            <h2 class="o-color" id="scoreO">0</h2>
+        </div>
+    </div>
+
+    <p class="status" id="status">Ход игрока X</p>
+
+    <div class="board" id="board">
+        <button class="cell" onclick="play(0)"></button>
+        <button class="cell" onclick="play(1)"></button>
+        <button class="cell" onclick="play(2)"></button>
+        <button class="cell" onclick="play(3)"></button>
+        <button class="cell" onclick="play(4)"></button>
+        <button class="cell" onclick="play(5)"></button>
+        <button class="cell" onclick="play(6)"></button>
+        <button class="cell" onclick="play(7)"></button>
+        <button class="cell" onclick="play(8)"></button>
+    </div>
+
+    <button class="reset" onclick="resetGame()">
+        ↻ Новая игра
+    </button>
+
+</div>
+
+<script>
+let board = Array(9).fill("");
+let currentPlayer = "X";
+let gameOver = false;
+let mode = "pvp";
+
+let scores = {
+    X: 0,
+    O: 0,
+    draw: 0
+};
+
+const cells = document.querySelectorAll(".cell");
+const statusText = document.getElementById("status");
+
+const wins = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+];
+
+function setMode(newMode, button) {
+    mode = newMode;
+
+    document.querySelectorAll(".mode").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    document.getElementById("playerOLabel").textContent =
+        mode === "ai" ? "Компьютер" : "Игрок O";
+
+    resetGame();
+
+    scores = { X: 0, O: 0, draw: 0 };
+    updateScore();
+}
+
+function play(index) {
+    if (board[index] !== "" || gameOver) return;
+
+    makeMove(index, currentPlayer);
+
+    if (!gameOver && mode === "ai" && currentPlayer === "O") {
+        setTimeout(computerMove, 450);
+    }
+}
+
+function makeMove(index, player) {
+    board[index] = player;
+
+    cells[index].textContent = player;
+    cells[index].classList.add(player.toLowerCase());
+    cells[index].disabled = true;
+
+    checkWinner();
+}
+
+function checkWinner() {
+    for (const combination of wins) {
+        const [a, b, c] = combination;
+
+        if (
+            board[a] &&
+            board[a] === board[b] &&
+            board[b] === board[c]
+        ) {
+            gameOver = true;
+
+            combination.forEach(i => {
+                cells[i].classList.add("win");
+            });
+
+            scores[board[a]]++;
+
+            statusText.textContent =
+                "🎉 Победил игрок " + board[a] + "!";
+
+            updateScore();
+            return;
+        }
+    }
+
+    if (!board.includes("")) {
+        gameOver = true;
+        scores.draw++;
+        statusText.textContent = "🤝 Ничья!";
+        updateScore();
+        return;
+    }
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+
+    statusText.textContent =
+        mode === "ai" && currentPlayer === "O"
+        ? "🤖 Ход компьютера..."
+        : "Ход игрока " + currentPlayer;
+}
+
+function computerMove() {
+    if (gameOver) return;
+
+    let available = board
+        .map((value, index) => value === "" ? index : null)
+        .filter(index => index !== null);
+
+    if (!available.length) return;
+
+    let move = findBestMove();
+
+    makeMove(move, "O");
+}
+
+function findBestMove() {
+    // Сначала пытаемся выиграть
+    for (let i of emptyCells()) {
+        board[i] = "O";
+        if (hasWinner("O")) {
+            board[i] = "";
+            return i;
+        }
+        board[i] = "";
+    }
+
+    // Затем блокируем победу игрока
+    for (let i of emptyCells()) {
+        board[i] = "X";
+        if (hasWinner("X")) {
+            board[i] = "";
+            return i;
+        }
+        board[i] = "";
+    }
+
+    // Центр
+    if (board[4] === "") return 4;
+
+    // Углы
+    let corners = [0, 2, 6, 8].filter(i => board[i] === "");
+    if (corners.length) {
+        return corners[Math.floor(Math.random() * corners.length)];
+    }
+
+    let available = emptyCells();
+    return available[Math.floor(Math.random() * available.length)];
+}
+
+function emptyCells() {
+    return board
+        .map((v, i) => v === "" ? i : null)
+        .filter(i => i !== null);
+}
+
+function hasWinner(player) {
+    return wins.some(combo =>
+        combo.every(i => board[i] === player)
+    );
+}
+
+function updateScore() {
+    document.getElementById("scoreX").textContent = scores.X;
+    document.getElementById("scoreO").textContent = scores.O;
+    document.getElementById("scoreDraw").textContent = scores.draw;
+}
+
+function resetGame() {
+    board = Array(9).fill("");
+    currentPlayer = "X";
+    gameOver = false;
+
+    cells.forEach(cell => {
+        cell.textContent = "";
+        cell.disabled = false;
+        cell.className = "cell";
+    });
+
+    statusText.textContent = "Ход игрока X";
+}
+
+</script>
+
+</body>
+</html>
